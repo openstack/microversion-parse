@@ -202,4 +202,59 @@ For example:
         )
         return app
 
+PasteDeploy integration
+~~~~~~~~~~~~~~~~~~~~~~~
+
+``MicroversionMiddleware`` handles version negotiation and response headers.
+To use it with PasteDeploy, provide a small service-local wrapper that supplies
+the service type, supported versions, and a filter factory. For example, in
+``myservice/api/middleware/microversion.py``:
+
+.. code-block:: python
+
+    from microversion_parse import middleware
+
+    from myservice.api import versions
+
+    class MicroversionMiddleware(middleware.MicroversionMiddleware):
+        def __init__(self, app):
+            super().__init__(
+                app,
+                'cats',
+                versions.VERSIONS,
+                legacy_headers=['X-Cats-API-Version'],
+            )
+
+        @classmethod
+        def factory(cls, global_conf, **local_conf):
+            def filter(app):
+                return cls(app)
+
+            return filter
+
+Use the service's own type, optional legacy headers, and supported version
+strings in ascending order. The factory is PasteDeploy glue: it returns a
+callable that wraps the next application. If the service already has a
+middleware base with a compatible ``factory``, the subclass can inherit that
+method instead.
+
+Register the filter before the application in the existing pipeline:
+
+.. code-block:: ini
+
+    [pipeline:main]
+    pipeline = microversion apiapp
+
+    [filter:microversion]
+    paste.filter_factory = myservice.api.middleware.microversion:MicroversionMiddleware.factory
+
+    [app:apiapp]
+    paste.app_factory = myservice.api:app_factory
+
+Retain other service middleware; this pipeline is minimal. Handlers can read
+the negotiated ``Version`` from ``environ['cats.microversion']``; the key is
+``<service_type>.microversion``.
+Legacy response headers and service-specific negotiation or error behavior
+remain the service's responsibility.
+
 .. _microversion: http://specs.openstack.org/openstack/api-wg/guidelines/microversion_specification.html
