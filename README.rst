@@ -179,11 +179,17 @@ The middleware is configured when it is created. Three parameters are required:
   It's assumed that any application that is using microversions will have such
   a list for its own housekeeping and documentation.
 
-One named parameter is optional:
+Two named parameters are optional:
 
 ``json_error_formatter``
   A WebOb error formatter that can be used to structure the response when JSON
   is expected.
+
+``legacy_headers``
+  A keyword-only sequence of additional request header names to check, in
+  order, if the standard header contains no version for this service.
+  Responses still use ``OpenStack-API-Version`` and its ``Vary`` entry;
+  legacy response headers are not added.
 
 For example:
 
@@ -191,7 +197,8 @@ For example:
 
     def app():
         app = middleware.MicroversionMiddleware(
-            MyWSGIApp(), 'cats', ['1.0', '1.1', '1.2']
+            MyWSGIApp(), 'cats', ['1.0', '1.1', '1.2'],
+            legacy_headers=['X-Cats-API-Version'],
         )
         return app
 

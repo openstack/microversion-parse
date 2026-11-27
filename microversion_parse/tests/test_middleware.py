@@ -46,7 +46,10 @@ class SimpleWSGI:
 
 def app():
     app = middleware.MicroversionMiddleware(
-        SimpleWSGI(), SERVICE_TYPE, VERSIONS
+        SimpleWSGI(),
+        SERVICE_TYPE,
+        VERSIONS,
+        legacy_headers=['X-Cats-API-Version', 'X-Old-Cats-API-Version'],
     )
     return app
 

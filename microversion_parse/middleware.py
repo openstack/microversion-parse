@@ -37,7 +37,8 @@ class MicroversionMiddleware:
 
     The application will get a WSGI environ with a
     'SERVICE_TYPE.microversion' key that has a value of the microversion
-    found at an 'openstack-api-version' header that matches SERVICE_TYPE. If
+    found at an 'openstack-api-version' header that matches SERVICE_TYPE, or
+    a configured legacy header if no matching standard header is found. If
     no header is found, the minimum microversion will be set. If the
     special keyword 'latest' is used, the maximum microversion will be
     set.
@@ -57,6 +58,8 @@ class MicroversionMiddleware:
         service_type: str,
         versions: Sequence[str],
         json_error_formatter: _JSONFormatter | None = None,
+        *,
+        legacy_headers: Sequence[str] | None = None,
     ) -> None:
         """Create the WSGI middleware.
 
@@ -67,12 +70,16 @@ class MicroversionMiddleware:
                          application.
         :param json_error_formatter: A Webob exception error formatter.
                                      See Webob for details.
+        :param legacy_headers: Other headers to check, in order, when the
+                               standard header has no version for this service.
+                               Responses still use the standard header.
         """
         self.application = application
         self.service_type = service_type
         self.microversion_environ = f'{service_type}.microversion'
         self.versions = versions
         self.json_error_formatter = json_error_formatter
+        self.legacy_headers = legacy_headers
 
     @webob.dec.wsgify
     def __call__(
@@ -81,7 +88,10 @@ class MicroversionMiddleware:
     ) -> webob.response.Response | None:
         try:
             microversion = microversion_parse.extract_version(
-                req.headers, self.service_type, self.versions
+                req.headers,
+                self.service_type,
+                self.versions,
+                legacy_headers=self.legacy_headers,
             )
         # TODO(cdent): These error response are not formatted according to
         # api-sig guidelines, unless a json_error_formatter is provided

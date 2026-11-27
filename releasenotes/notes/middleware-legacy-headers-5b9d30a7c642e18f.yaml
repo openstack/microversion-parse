@@ -1,0 +1,12 @@
+---
+features:
+  - |
+    ``microversion_parse.middleware.MicroversionMiddleware`` now accepts an
+    optional keyword-only ``legacy_headers`` constructor argument. Services
+    can use this to accept legacy request headers, such as
+    ``X-OpenStack-Nova-API-Version``, without subclassing the middleware.
+    A version in the standard header for the requested service takes
+    precedence; otherwise, legacy headers are checked in the supplied order.
+    Response headers are unchanged: the middleware continues to emit the
+    standard ``OpenStack-API-Version`` header and does not add legacy response
+    headers.
