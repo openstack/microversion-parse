@@ -1,0 +1,9 @@
+---
+features:
+  - |
+    ``microversion_parse.extract_version()`` now accepts an optional
+    keyword-only ``legacy_headers`` argument listing additional request header
+    names to check when the standard ``OpenStack-API-Version`` header contains
+    no version for the requested service. Headers are checked in the supplied
+    order. Versions obtained from legacy headers receive the same validation
+    and ``latest`` handling as versions obtained from the standard header.

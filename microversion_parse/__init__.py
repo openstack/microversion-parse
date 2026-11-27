@@ -323,6 +323,8 @@ def extract_version(
     headers: Iterable[tuple[str, str]] | MutableMapping[str, str],
     service_type: str,
     versions_list: Sequence[str],
+    *,
+    legacy_headers: Iterable[str] | None = None,
 ) -> Version:
     """Extract the microversion from the headers.
 
@@ -335,11 +337,15 @@ def extract_version(
     :param service_type: The service type as a string
     :param versions_list: List of all possible microversions as strings,
         sorted from earliest to latest version.
+    :param legacy_headers: Other headers to check, in order, when the standard
+        header does not contain a version for this service.
     :returns: a :class:`~Version` with the optional ``min_version`` and
         ``max_version`` attributes set.
     :raises: ValueError
     """
-    found_version = get_version(headers, service_type=service_type)
+    found_version = get_version(
+        headers, service_type=service_type, legacy_headers=legacy_headers
+    )
     min_version_string = versions_list[0]
     max_version_string = versions_list[-1]
 
