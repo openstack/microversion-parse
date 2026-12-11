@@ -732,6 +732,88 @@ class TestExtractVersion(testtools.TestCase):
         )
         self.assertEqual((1, 2), version)
 
+    def test_legacy_headers(self):
+        for headers, expected in (
+            ({}, (1, 1)),
+            ({'X-Service-Version': '1.3'}, (1, 3)),
+            ({'X-Service-Version': 'latest'}, (2, 4)),
+            (
+                {
+                    'OpenStack-API-Version': 'other 1.2',
+                    'X-Service-Version': '1.3',
+                },
+                (1, 3),
+            ),
+            (
+                {
+                    'OpenStack-API-Version': 'service1 1.2',
+                    'X-Service-Version': 'invalid',
+                },
+                (1, 2),
+            ),
+            (
+                {
+                    'X-Service-Version': '1.3',
+                    'X-Old-Service-Version': '1.4',
+                },
+                (1, 3),
+            ),
+            ({'X-Old-Service-Version': '1.4'}, (1, 4)),
+        ):
+            with self.subTest(headers=headers):
+                version = microversion_parse.extract_version(
+                    headers,
+                    'service1',
+                    self.version_list,
+                    legacy_headers=[
+                        'X-Service-Version',
+                        'X-Old-Service-Version',
+                    ],
+                )
+                self.assertEqual(expected, version)
+                self.assertEqual((1, 1), version.min_version)
+                self.assertEqual((2, 4), version.max_version)
+
+    def test_legacy_headers_are_opt_in(self):
+        version = microversion_parse.extract_version(
+            {'X-Service-Version': '1.3'}, 'service1', self.version_list
+        )
+        self.assertEqual((1, 1), version)
+
+    def test_invalid_legacy_versions(self):
+        for value, error in (
+            ('invalid', TypeError),
+            ('1.5', ValueError),  # Disabled version.
+            ('3.0', ValueError),  # Outside supported bounds.
+        ):
+            with self.subTest(value=value):
+                self.assertRaises(
+                    error,
+                    microversion_parse.extract_version,
+                    {'X-Service-Version': value},
+                    'service1',
+                    self.version_list,
+                    legacy_headers=['X-Service-Version'],
+                )
+
+    def test_invalid_standard_version_does_not_fall_back(self):
+        for value, error in (
+            ('invalid', TypeError),
+            ('1.5', ValueError),
+        ):
+            with self.subTest(value=value):
+                self.assertRaises(
+                    error,
+                    microversion_parse.extract_version,
+                    {
+                        'OpenStack-API-Version': f'service1 {value}',
+                        'X-Service-Version': '1.3',
+                    },
+                    'service1',
+                    self.version_list,
+                    legacy_headers=['X-Service-Version'],
+                )
+
     def test_default_min(self):
         version = microversion_parse.extract_version(
             self.headers, 'notlisted', self.version_list

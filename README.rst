@@ -144,7 +144,11 @@ a microversion for a given service type in a collection of headers:
 
 If the found version is not in versions_list a ``ValueError`` is raised.
 
-Note that ``extract_version`` does not support ``legacy_headers``.
+The optional keyword-only ``legacy_headers`` argument lists additional header
+names to check, in order, if the standard header contains no version for the
+requested service. It uses the same precedence rules as ``get_version``.
+Versions from legacy headers receive the same validation and ``latest``
+handling as versions from the standard header.
 
 ``MicroversionMiddleware``
 --------------------------
