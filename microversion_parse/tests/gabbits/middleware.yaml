@@ -62,6 +62,72 @@ tests:
   response_headers:
       openstack-api-version: cats 1.1
 
+- name: legacy header
+  GET: /good
+  request_headers:
+      x-cats-api-version: '1.1'
+  response_headers:
+      openstack-api-version: cats 1.1
+      vary: openstack-api-version
+
+- name: legacy latest
+  GET: /good
+  request_headers:
+      x-cats-api-version: latest
+  response_headers:
+      openstack-api-version: cats 1.2
+
+- name: standard header takes precedence
+  GET: /good
+  request_headers:
+      openstack-api-version: cats 1.1
+      x-cats-api-version: invalid
+  response_headers:
+      openstack-api-version: cats 1.1
+
+- name: unrelated standard service allows legacy fallback
+  GET: /good
+  request_headers:
+      openstack-api-version: dogs 1.0
+      x-cats-api-version: '1.1'
+  response_headers:
+      openstack-api-version: cats 1.1
+
+- name: first legacy header takes precedence
+  GET: /good
+  request_headers:
+      x-cats-api-version: '1.1'
+      x-old-cats-api-version: '1.2'
+  response_headers:
+      openstack-api-version: cats 1.1
+
+- name: second legacy header fallback
+  GET: /good
+  request_headers:
+      x-old-cats-api-version: '1.2'
+  response_headers:
+      openstack-api-version: cats 1.2
+
+- name: legacy out of range
+  GET: /good
+  request_headers:
+      x-cats-api-version: '1.9'
+  status: 406
+
+- name: legacy invalid format
+  GET: /good
+  request_headers:
+      x-cats-api-version: invalid
+  status: 400
+
+- name: legacy header present on exception
+  GET: /bad
+  request_headers:
+      x-cats-api-version: '1.1'
+  status: 404
+  response_headers:
+      openstack-api-version: cats 1.1
+
 - name: header present on exception
   GET: /bad
   request_headers:
